@@ -3,6 +3,8 @@ from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, date, timedelta
 from functools import wraps
 import os
+from flask import Response, abort
+from resumo_anual import calcular, tabela_csv
 import sqlite3
 
 app = Flask(__name__)
@@ -432,6 +434,29 @@ def api_relatorios_ano(ano):
     })
 
 # ==================== ROTAS FIADO ====================
+
+@app.route('/resumo-anual')
+@login_required
+def resumo_anual():
+    atual = agora_brasilia().year
+    ano_texto = request.args.get('ano', str(atual))
+    if len(ano_texto) != 4 or not ano_texto.isascii() or not ano_texto.isdigit():
+        abort(400)
+    ano = int(ano_texto)
+    if ano < 1:
+        abort(400)
+    ano_col = db.func.substr(Venda.data_iso, 1, 4)
+    anos = {int(a) for a, in db.session.query(ano_col).distinct()
+            if a and len(a) == 4 and a.isdigit()}
+    anos.update((atual, ano))
+    vendas = Venda.query.filter(Venda.data_iso.between(ano_texto + '-01-01', ano_texto + '-12-31'))
+    indicadores, secoes = calcular(vendas)
+    if request.args.get('download') == 'csv':
+        return Response(tabela_csv(ano, indicadores, secoes), mimetype='text/csv',
+                        headers={'Content-Disposition': f'attachment; filename="resumo-{ano}.csv"'})
+    return render_template('resumo_anual.html', ano=ano, anos=sorted(anos, reverse=True),
+                           indicadores=indicadores, secoes=secoes)
+
 
 @app.route('/fiado')
 @login_required

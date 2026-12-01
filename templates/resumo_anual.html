@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Resumo anual de vendas{% endblock %}
+{% block content %}
+<style>
+.anual {margin:auto;max-width:820px;color:#24364a}
+.anual header,.anual section {background:white;border-radius:14px;margin-bottom:14px;padding:18px}
+.anual header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.anual h1,.anual h2 {margin:0}.anual h1 {font-size:1.45rem}.anual h2 {font-size:1.1rem}
+.anual select {width:auto;padding:6px;font:inherit}
+.anual dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin:14px 0}
+.anual dt,.anual small,.anual p {color:#526579}.anual dt,.anual small {font-size:.83rem}
+.anual dd {font-size:1.15rem;font-weight:bold;margin:3px 0}.anual dl div:first-child dd {color:#24634f}
+.anual li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #e5e9eb}
+.anual li span {overflow-wrap:anywhere}.anual li small {display:block}.anual ol {padding:0;margin-bottom:0}
+.anual a {color:#235a80}.anual p {margin:7px 0;font-size:.88rem}
+</style>
+<div class="anual">
+<header><h1>Resumo anual</h1>
+<label>Ano <select onchange="location.assign(this.value)">
+{% for a in anos %}<option value="{{ url_for('resumo_anual', ano=a) }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}
+</select></label></header>
+<section><h2>Vendas de {{ ano }}</h2>
+{% if secoes[0][1] %}
+<p>As médias diárias consideram apenas os dias com venda.</p>
+<dl>{% for nome, unidade, valor in indicadores %}<div><dt>{{ nome }}</dt><dd>{{ unidade }} {{ valor }}</dd></div>{% endfor %}</dl>
+{% else %}<p>Nenhuma venda registrada neste ano.</p>{% endif %}
+<a href="{{ url_for('resumo_anual', ano=ano, download='csv') }}" download>↓ Baixar tabela completa (CSV)</a></section>
+{% if secoes[0][1] %}
+{% for titulo, linhas in secoes %}
+<section><h2>{{ titulo }}</h2>
+{% if linhas %}
+<p>{% if loop.index == 3 %}Por quantidade vendida{% else %}Por valor vendido{% endif %}{% if linhas|length > 5 %} · 5 primeiros de {{ linhas|length }}{% endif %}</p>
+<ol>{% for nome, valor, unidades, dias, media in linhas[:5] %}
+<li><span>{{ nome }}<small>{{ unidades }} un. · {{ dias }} {{ 'dia' if dias == 1 else 'dias' }} com venda</small></span><strong>R$ {{ valor }}</strong></li>
+{% endfor %}</ol>
+{% if loop.index <= 2 and linhas|length > 5 %}<p>Também houve vendas em {{ linhas[5:]|map(attribute=0)|join(', ') }}.</p>{% endif %}
+{% else %}<p>Sem vendas nesta modalidade.</p>{% endif %}
+</section>{% endfor %}{% endif %}
+</div>
+{% endblock %}
