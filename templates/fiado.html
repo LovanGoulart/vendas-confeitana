@@ -86,6 +86,10 @@
                     <strong>{{ fiado.cliente.title() }}</strong>
                     <span>{{ fiado.produto }} - {{ fiado.quantidade }}x</span>
                     <span class="fiado-data">Pago em: {{ fiado.data_pagamento }}</span>
+                    <form method="post" action="{{ url_for('desfazer_pagamento', id=fiado.id) }}"
+                          onsubmit="return confirm('Desfazer este pagamento e voltar a conta para Em aberto?')">
+                        <button type="submit" class="btn btn-warning">↶ Desfazer</button>
+                    </form>
                 </div>
                 <div class="fiado-actions">
                     <span class="fiado-valor">R$ {{ fiado.total|moeda_br }}</span>

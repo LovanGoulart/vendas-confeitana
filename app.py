@@ -491,6 +491,15 @@ def api_fiado_pagar(id):
     db.session.commit()
     return jsonify({'success': True})
 
+@app.route('/api/fiado/<int:id>/desfazer-pagamento', methods=['POST'])
+@login_required
+def desfazer_pagamento(id):
+    fiado = Fiado.query.get_or_404(id)
+    fiado.pago = False
+    fiado.data_pagamento = None
+    db.session.commit()
+    return redirect(url_for('fiado'), code=303)
+
 @app.route('/api/fiado/<int:id>/pagar-parcial', methods=['POST'])
 @login_required
 def api_fiado_pagar_parcial(id):
