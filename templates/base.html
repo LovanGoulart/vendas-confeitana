@@ -33,13 +33,13 @@
             <span class="menu-icon">📊</span>
             <span class="menu-label">Relatórios</span>
         </a>
-        <a href="{{ url_for('fiado') }}" class="menu-item {% if request.endpoint == 'fiado' %}active{% endif %}">
-            <span class="menu-icon">💳</span>
-            <span class="menu-label">Fiado</span>
-        </a>
         <a href="{{ url_for('resumo_anual') }}" class="menu-item {% if request.endpoint == 'resumo_anual' %}active{% endif %}">
             <span class="menu-icon">📈</span>
             <span class="menu-label">Anual</span>
+        </a>
+        <a href="{{ url_for('fiado') }}" class="menu-item {% if request.endpoint == 'fiado' %}active{% endif %}">
+            <span class="menu-icon">💳</span>
+            <span class="menu-label">Fiado</span>
         </a>
         <!-- ➕ Nova Venda: vai para vendas.html com formulário expandido -->
         <a href="{{ url_for('vendas') }}?nova=1" class="menu-item" title="Nova Venda">
