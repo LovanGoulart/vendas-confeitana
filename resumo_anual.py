@@ -4,7 +4,6 @@ from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 MESES = 'Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro'.split()
@@ -77,16 +76,9 @@ def tabela_excel(ano, indicadores, secoes):
 
     def criar_aba(nome, colunas, larguras):
         aba = livro.create_sheet(nome)
-        aba.sheet_view.showGridLines = False
-        aba.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(colunas))
-        aba.cell(1, 1, f'{nome} · {ano}').font = Font(bold=True, size=16, color='18573C')
-        aba.row_dimensions[1].height = 30
         aba.append(colunas)
-        for celula, largura in zip(aba[2], larguras):
-            celula.font = Font(bold=True, color='FFFFFF')
-            celula.fill = PatternFill('solid', fgColor='176B45')
-            aba.column_dimensions[get_column_letter(celula.column)].width = largura
-        aba.freeze_panes = 'B3'
+        for coluna, largura in enumerate(larguras, start=1):
+            aba.column_dimensions[get_column_letter(coluna)].width = largura
         return aba
 
     def decimal_br(valor):
@@ -108,8 +100,6 @@ def tabela_excel(ano, indicadores, secoes):
             aba.cell(linha, 1).data_type = 's'
             for coluna in (2, 5):
                 aba.cell(linha, coluna).number_format = dinheiro
-        if linhas:
-            aba.auto_filter.ref = f'A2:E{aba.max_row}'
     arquivo = BytesIO()
     livro.save(arquivo)
     return arquivo.getvalue()
