@@ -4,7 +4,7 @@ from datetime import datetime, date, timedelta
 from functools import wraps
 import os
 from flask import Response, abort
-from resumo_anual import calcular, tabela_csv
+from resumo_anual import calcular, tabela_excel
 import sqlite3
 
 app = Flask(__name__)
@@ -451,9 +451,9 @@ def resumo_anual():
     anos.update((atual, ano))
     vendas = Venda.query.filter(Venda.data_iso.between(ano_texto + '-01-01', ano_texto + '-12-31'))
     indicadores, secoes = calcular(vendas)
-    if request.args.get('download') == 'csv':
-        return Response(tabela_csv(ano, indicadores, secoes), mimetype='text/csv',
-                        headers={'Content-Disposition': f'attachment; filename="resumo-{ano}.csv"'})
+    if request.args.get('download') in ('xlsx', 'csv'):
+        return Response(tabela_excel(ano, indicadores, secoes), mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        headers={'Content-Disposition': f'attachment; filename="resumo-{ano}.xlsx"'})
     return render_template('resumo_anual.html', ano=ano, anos=sorted(anos, reverse=True),
                            indicadores=indicadores, secoes=secoes)
 

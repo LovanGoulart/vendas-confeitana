@@ -1,8 +1,11 @@
-import csv
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from io import StringIO
+from io import BytesIO
+
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 MESES = 'Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro'.split()
 SEMANA = 'Segunda-feira Terça-feira Quarta-feira Quinta-feira Sexta-feira Sábado Domingo'.split()
@@ -67,16 +70,46 @@ def calcular(vendas):
     return indicadores, secoes
 
 
-def tabela_csv(ano, indicadores, secoes):
-    arquivo = StringIO()
-    tabela = csv.writer(arquivo, delimiter=';')
-    tabela.writerow(['Ano', 'Grupo', 'Indicador ou nome', 'Valor', 'Unidade', 'Total vendido (R$)',
-                     'Unidades vendidas', 'Dias com vendas', 'Média por dia com venda (R$)'])
+def tabela_excel(ano, indicadores, secoes):
+    livro = Workbook()
+    livro.remove(livro.active)
+    dinheiro = '"R$" #,##0.00'
+
+    def criar_aba(nome, colunas, larguras):
+        aba = livro.create_sheet(nome)
+        aba.sheet_view.showGridLines = False
+        aba.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(colunas))
+        aba.cell(1, 1, f'{nome} · {ano}').font = Font(bold=True, size=16, color='18573C')
+        aba.row_dimensions[1].height = 30
+        aba.append(colunas)
+        for celula, largura in zip(aba[2], larguras):
+            celula.font = Font(bold=True, color='FFFFFF')
+            celula.fill = PatternFill('solid', fgColor='176B45')
+            aba.column_dimensions[get_column_letter(celula.column)].width = largura
+        aba.freeze_panes = 'B3'
+        return aba
+
+    def decimal_br(valor):
+        return Decimal(str(valor).replace('.', '').replace(',', '.'))
+
+    geral = criar_aba('Resumo', ['Indicador', 'Resultado'], [33, 22])
     for nome, unidade, valor in indicadores:
-        tabela.writerow([ano, 'Geral', nome, valor, unidade, '', '', '', ''])
-    for titulo, linhas in secoes:
-        for nome, *valores in linhas:
-            if nome.startswith(('=', '+', '-', '@')):
-                nome = "'" + nome
-            tabela.writerow([ano, titulo, nome, '', '', *valores])
-    return '\ufeff' + arquivo.getvalue()
+        geral.append([nome, decimal_br(valor)])
+        celula = geral.cell(geral.max_row, 2)
+        celula.number_format = dinheiro if unidade else ('#,##0.00' if ',' in str(valor) else '#,##0')
+
+    nomes = ['Mês', 'Dia da semana', 'Produto', 'Cliente', 'Cliente']
+    for (titulo, linhas), rotulo in zip(secoes, nomes):
+        aba = criar_aba(titulo, [rotulo, 'Total vendido', 'Unidades', 'Dias com venda', 'Média por dia ativo'],
+                        [34, 20, 14, 19, 24])
+        for nome, valor, unidades, dias, media in linhas:
+            aba.append([nome, decimal_br(valor), unidades, dias, decimal_br(media)])
+            linha = aba.max_row
+            aba.cell(linha, 1).data_type = 's'
+            for coluna in (2, 5):
+                aba.cell(linha, coluna).number_format = dinheiro
+        if linhas:
+            aba.auto_filter.ref = f'A2:E{aba.max_row}'
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    return arquivo.getvalue()

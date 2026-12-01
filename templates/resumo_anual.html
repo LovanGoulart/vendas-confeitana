@@ -13,18 +13,20 @@
 .anual li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #e5e9eb}
 .anual li span {overflow-wrap:anywhere}.anual li small {display:block}.anual ol {padding:0;margin-bottom:0}
 .anual a {color:#235a80}.anual p {margin:7px 0;font-size:.88rem}
+.anual .excel {display:inline-flex;align-items:center;gap:4px;padding:6px 9px;background:#176b45;color:white;border-radius:6px;font-size:.82rem;font-weight:600;text-decoration:none}
+.anual .acoes-ano {display:flex;align-items:center;gap:8px}
 </style>
 <div class="anual">
 <header><h1>Resumo anual</h1>
-<label>Ano <select onchange="location.assign(this.value)">
+<div class="acoes-ano"><label>Ano <select onchange="location.assign(this.value)">
 {% for a in anos %}<option value="{{ url_for('resumo_anual', ano=a) }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}
-</select></label></header>
+</select></label><a class="excel" href="{{ url_for('resumo_anual', ano=ano, download='xlsx') }}" download title="Baixar planilha Excel" aria-label="Baixar planilha Excel do ano selecionado">↓ Excel</a></div></header>
 <section><h2>Vendas de {{ ano }}</h2>
 {% if secoes[0][1] %}
 <p>As médias diárias consideram apenas os dias com venda.</p>
 <dl>{% for nome, unidade, valor in indicadores %}<div><dt>{{ nome }}</dt><dd>{{ unidade }} {{ valor }}</dd></div>{% endfor %}</dl>
 {% else %}<p>Nenhuma venda registrada neste ano.</p>{% endif %}
-<a href="{{ url_for('resumo_anual', ano=ano, download='csv') }}" download>↓ Baixar tabela completa (CSV)</a></section>
+</section>
 {% if secoes[0][1] %}
 {% for titulo, linhas in secoes %}
 <section><h2>{{ titulo }}</h2>
